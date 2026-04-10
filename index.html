@@ -1,0 +1,654 @@
+<!doctype html>
+<html lang="pt-BR" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FilmeFlix</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; }
+  body { font-family: 'Outfit', sans-serif; }
+
+  .app-shell {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #0a0a1a;
+  }
+
+  .phone-frame {
+    width: 390px;
+    height: 844px;
+    max-height: 98%;
+    border-radius: 40px;
+    overflow: hidden;
+    position: relative;
+    background: #0d0d2b;
+    box-shadow: 0 0 0 3px #1a1a4a, 0 0 60px rgba(99,66,255,0.3), 0 0 120px rgba(99,66,255,0.1);
+  }
+
+  @media (max-width: 420px) {
+    .phone-frame { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+  }
+
+  .screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; transition: transform 0.4s cubic-bezier(0.4,0,0.2,1), opacity 0.4s ease; }
+  .screen.hidden-right { transform: translateX(100%); opacity: 0; pointer-events: none; }
+  .screen.hidden-left { transform: translateX(-100%); opacity: 0; pointer-events: none; }
+  .screen.active { transform: translateX(0); opacity: 1; pointer-events: auto; }
+
+  .gradient-bg { background: linear-gradient(135deg, #0d0d2b 0%, #1a0a3e 40%, #0d1b4a 100%); }
+  .gradient-accent { background: linear-gradient(135deg, #6342ff 0%, #8b5cf6 50%, #3b82f6 100%); }
+  .gradient-card { background: linear-gradient(180deg, transparent 0%, rgba(13,13,43,0.95) 70%); }
+  .gradient-text { background: linear-gradient(90deg, #8b5cf6, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+
+  .card-hover { transition: transform 0.3s ease, box-shadow 0.3s ease; cursor: pointer; }
+  .card-hover:hover { transform: scale(1.05); box-shadow: 0 8px 30px rgba(99,66,255,0.3); }
+  .card-hover:active { transform: scale(0.97); }
+
+  .nav-item { transition: all 0.2s ease; }
+  .nav-item.active-nav i, .nav-item.active-nav span { color: #8b5cf6; }
+
+  .hero-img { width: 100%; height: 220px; object-fit: cover; border-radius: 16px; }
+  .poster-img { width: 100%; aspect-ratio: 2/3; object-fit: cover; border-radius: 12px; }
+  .cast-img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; }
+
+  .shimmer { background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.08) 50%, rgba(255,255,255,0.03) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  .progress-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #6342ff, #3b82f6); border-radius: 2px; transition: width 0.3s ease; }
+
+  .btn-glow { box-shadow: 0 4px 20px rgba(99,66,255,0.4); transition: box-shadow 0.3s ease, transform 0.2s ease; }
+  .btn-glow:hover { box-shadow: 0 6px 30px rgba(99,66,255,0.6); }
+  .btn-glow:active { transform: scale(0.96); }
+
+  .tag { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; background: rgba(139,92,246,0.15); color: #a78bfa; border: 1px solid rgba(139,92,246,0.2); }
+
+  .screen::-webkit-scrollbar { width: 0; }
+
+  .fade-in { animation: fadeIn 0.5s ease forwards; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+  .stagger-1 { animation-delay: 0.05s; }
+  .stagger-2 { animation-delay: 0.1s; }
+  .stagger-3 { animation-delay: 0.15s; }
+  .stagger-4 { animation-delay: 0.2s; }
+
+  .player-overlay { background: linear-gradient(0deg, rgba(13,13,43,0.98) 0%, rgba(13,13,43,0.6) 40%, transparent 100%); }
+
+  .rating-badge { background: rgba(250,204,21,0.15); color: #facc15; border: 1px solid rgba(250,204,21,0.2); }
+
+  .download-progress { transition: width 1.5s cubic-bezier(0.4,0,0.2,1); }
+
+  input[type="range"] { -webkit-appearance: none; appearance: none; height: 4px; background: rgba(255,255,255,0.15); border-radius: 2px; outline: none; }
+  input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #8b5cf6; cursor: pointer; box-shadow: 0 0 10px rgba(139,92,246,0.5); }
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full">
+  <div class="app-shell">
+   <div class="phone-frame" id="phoneFrame"><!-- STATUS BAR -->
+    <div style="position:absolute;top:0;left:0;right:0;z-index:50;padding:12px 24px 0;display:flex;justify-content:space-between;align-items:center;color:white;font-size:12px;font-weight:500;"><span>9:41</span>
+     <div style="display:flex;gap:6px;align-items:center;"><i data-lucide="signal" style="width:14px;height:14px;"></i> <i data-lucide="wifi" style="width:14px;height:14px;"></i> <i data-lucide="battery-full" style="width:14px;height:14px;"></i>
+     </div>
+    </div><!-- ========== SCREEN 1: HOME ========== -->
+    <div id="screenHome" class="screen gradient-bg active" style="padding-bottom:80px;">
+     <div style="padding:50px 20px 16px;"><!-- Header -->
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;" class="fade-in">
+       <div>
+        <p style="color:rgba(255,255,255,0.5);font-size:13px;" id="welcomeText">Olá, Usuário!</p>
+        <h1 style="color:white;font-size:24px;font-weight:700;" id="appTitle">FilmeFlix</h1>
+       </div>
+       <div style="display:flex;gap:12px;align-items:center;"><button onclick="showScreen('screenSearch')" style="width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,0.08);border:none;display:flex;align-items:center;justify-content:center;cursor:pointer;"> <i data-lucide="search" style="width:18px;height:18px;color:white;"></i> </button> <button onclick="showScreen('screenProfile')" style="width:40px;height:40px;border-radius:12px;overflow:hidden;border:2px solid #6342ff;cursor:pointer;background:linear-gradient(135deg,#6342ff,#3b82f6);display:flex;align-items:center;justify-content:center;"> <i data-lucide="user" style="width:18px;height:18px;color:white;"></i> </button>
+       </div>
+      </div><!-- Hero Banner -->
+      <div class="fade-in stagger-1" style="position:relative;margin-bottom:24px;border-radius:16px;overflow:hidden;cursor:pointer;" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=800&amp;q=80" alt="Filme em destaque" class="hero-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#1a0a3e,#0d1b4a)';this.alt='Imagem indisponível';">
+       <div class="gradient-card" style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;">
+        <div style="display:flex;gap:8px;margin-bottom:8px;"><span class="tag">Ação</span> <span class="tag">Ficção</span> <span class="rating-badge tag">⭐ 8.7</span>
+        </div>
+        <h2 style="color:white;font-size:20px;font-weight:700;">Horizonte Perdido</h2>
+        <p style="color:rgba(255,255,255,0.6);font-size:12px;margin-top:4px;">2024 • 2h 15min • Legendado</p><button class="gradient-accent btn-glow" style="margin-top:12px;padding:10px 0;border:none;border-radius:12px;color:white;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;" onclick="event.stopPropagation();showScreen('screenPlayer')"> <i data-lucide="play" style="width:16px;height:16px;fill:white;"></i> Assistir Agora </button>
+       </div>
+      </div><!-- Continue Watching -->
+      <div class="fade-in stagger-2" style="margin-bottom:24px;">
+       <h3 style="color:white;font-size:16px;font-weight:600;margin-bottom:12px;">Continuar Assistindo</h3>
+       <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;">
+        <div class="card-hover" style="min-width:140px;" onclick="showScreen('screenPlayer')">
+         <div style="position:relative;border-radius:12px;overflow:hidden;"><img src="https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=400&amp;q=80" alt="Série em progresso" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';this.alt='Imagem indisponível';">
+          <div style="position:absolute;bottom:0;left:0;right:0;padding:8px;">
+           <div class="progress-bar">
+            <div class="progress-fill" style="width:65%;"></div>
+           </div>
+          </div>
+         </div>
+         <p style="color:white;font-size:12px;font-weight:500;margin-top:6px;">Noites Infinitas</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">T2 E5 • 35min restante</p>
+        </div>
+        <div class="card-hover" style="min-width:140px;" onclick="showScreen('screenDetail')">
+         <div style="position:relative;border-radius:12px;overflow:hidden;"><img src="https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=400&amp;q=80" alt="Filme em progresso" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';this.alt='Imagem indisponível';">
+          <div style="position:absolute;bottom:0;left:0;right:0;padding:8px;">
+           <div class="progress-bar">
+            <div class="progress-fill" style="width:30%;"></div>
+           </div>
+          </div>
+         </div>
+         <p style="color:white;font-size:12px;font-weight:500;margin-top:6px;">Código Sombra</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">1h 05min restante</p>
+        </div>
+        <div class="card-hover" style="min-width:140px;" onclick="showScreen('screenDetail')">
+         <div style="position:relative;border-radius:12px;overflow:hidden;"><img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=400&amp;q=80" alt="Documentário" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';this.alt='Imagem indisponível';">
+          <div style="position:absolute;bottom:0;left:0;right:0;padding:8px;">
+           <div class="progress-bar">
+            <div class="progress-fill" style="width:80%;"></div>
+           </div>
+          </div>
+         </div>
+         <p style="color:white;font-size:12px;font-weight:500;margin-top:6px;">Ecos do Mar</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">15min restante</p>
+        </div>
+       </div>
+      </div><!-- Trending -->
+      <div class="fade-in stagger-3" style="margin-bottom:24px;">
+       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="color:white;font-size:16px;font-weight:600;">🔥 Em Alta</h3><span style="color:#8b5cf6;font-size:12px;cursor:pointer;">Ver tudo</span>
+       </div>
+       <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;">
+        <div class="card-hover" style="min-width:120px;" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1594909122845-11baa439b7bf?w=400&amp;q=80" alt="Filme trending" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';this.alt='Imagem indisponível';">
+         <p style="color:white;font-size:12px;font-weight:500;margin-top:6px;">Além da Lua</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">⭐ 9.1</p>
+        </div>
+        <div class="card-hover" style="min-width:120px;" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1518676590747-1e3dcf5a7563?w=400&amp;q=80" alt="Série trending" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';this.alt='Imagem indisponível';">
+         <p style="color:white;font-size:12px;font-weight:500;margin-top:6px;">Rebeldes</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">⭐ 8.4</p>
+        </div>
+        <div class="card-hover" style="min-width:120px;" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1616530940355-351fabd9524b?w=400&amp;q=80" alt="Animação trending" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';this.alt='Imagem indisponível';">
+         <p style="color:white;font-size:12px;font-weight:500;margin-top:6px;">Aurora</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">⭐ 8.9</p>
+        </div>
+       </div>
+      </div><!-- Categories -->
+      <div class="fade-in stagger-4">
+       <h3 style="color:white;font-size:16px;font-weight:600;margin-bottom:12px;">Categorias</h3>
+       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div onclick="showScreen('screenSearch')" style="padding:16px;border-radius:12px;background:linear-gradient(135deg,rgba(99,66,255,0.2),rgba(59,130,246,0.1));border:1px solid rgba(99,66,255,0.15);cursor:pointer;transition:background 0.2s;"><span style="font-size:20px;"></span>
+         <p style="color:white;font-size:13px;font-weight:500;margin-top:4px;">Ação</p>
+        </div>
+        <div onclick="showScreen('screenSearch')" style="padding:16px;border-radius:12px;background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(168,85,247,0.1));border:1px solid rgba(139,92,246,0.15);cursor:pointer;"><span style="font-size:20px;"></span>
+         <p style="color:white;font-size:13px;font-weight:500;margin-top:4px;">Comédia</p>
+        </div>
+        <div onclick="showScreen('screenSearch')" style="padding:16px;border-radius:12px;background:linear-gradient(135deg,rgba(59,130,246,0.2),rgba(37,99,235,0.1));border:1px solid rgba(59,130,246,0.15);cursor:pointer;"><span style="font-size:20px;"></span>
+         <p style="color:white;font-size:13px;font-weight:500;margin-top:4px;">Terror</p>
+        </div>
+        <div onclick="showScreen('screenSearch')" style="padding:16px;border-radius:12px;background:linear-gradient(135deg,rgba(236,72,153,0.2),rgba(219,39,119,0.1));border:1px solid rgba(236,72,153,0.15);cursor:pointer;"><span style="font-size:20px;"></span>
+         <p style="color:white;font-size:13px;font-weight:500;margin-top:4px;">Romance</p>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- ========== SCREEN 2: SEARCH ========== -->
+    <div id="screenSearch" class="screen gradient-bg hidden-right" style="padding-bottom:80px;">
+     <div style="padding:50px 20px 16px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;"><button onclick="showScreen('screenHome')" style="background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:22px;height:22px;color:white;"></i></button>
+       <h2 style="color:white;font-size:20px;font-weight:700;">Buscar</h2>
+      </div><!-- Search Input -->
+      <div style="position:relative;margin-bottom:24px;"><i data-lucide="search" style="position:absolute;left:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;color:rgba(255,255,255,0.4);"></i> <input id="searchInput" type="text" placeholder="Buscar filmes, séries..." style="width:100%;padding:14px 14px 14px 44px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:14px;color:white;font-size:14px;font-family:'Outfit',sans-serif;outline:none;transition:border 0.2s;" onfocus="this.style.borderColor='#6342ff'" onblur="this.style.borderColor='rgba(255,255,255,0.08)'" oninput="filterSearch(this.value)">
+      </div><!-- Filter Tags -->
+      <div style="display:flex;gap:8px;overflow-x:auto;margin-bottom:20px;padding-bottom:4px;" id="filterTags"><button class="active-filter" onclick="setFilter(this)" style="padding:8px 18px;border-radius:20px;border:none;font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;background:linear-gradient(135deg,#6342ff,#3b82f6);color:white;">Todos</button> <button onclick="setFilter(this)" style="padding:8px 18px;border-radius:20px;border:1px solid rgba(255,255,255,0.1);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.7);">Filmes</button> <button onclick="setFilter(this)" style="padding:8px 18px;border-radius:20px;border:1px solid rgba(255,255,255,0.1);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.7);">Séries</button> <button onclick="setFilter(this)" style="padding:8px 18px;border-radius:20px;border:1px solid rgba(255,255,255,0.1);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;background:rgba(255,255,255,0.05);color:rgba(255,255,255,0.7);">Docs</button>
+      </div><!-- Search Results Grid -->
+      <div id="searchResults" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;">
+       <div class="card-hover" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=300&amp;q=80" alt="Horizonte Perdido" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';">
+        <p style="color:white;font-size:11px;font-weight:500;margin-top:6px;">Horizonte Perdido</p>
+        <p style="color:rgba(255,255,255,0.4);font-size:10px;">⭐ 8.7</p>
+       </div>
+       <div class="card-hover" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1594909122845-11baa439b7bf?w=300&amp;q=80" alt="Além da Lua" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';">
+        <p style="color:white;font-size:11px;font-weight:500;margin-top:6px;">Além da Lua</p>
+        <p style="color:rgba(255,255,255,0.4);font-size:10px;">⭐ 9.1</p>
+       </div>
+       <div class="card-hover" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=300&amp;q=80" alt="Noites Infinitas" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';">
+        <p style="color:white;font-size:11px;font-weight:500;margin-top:6px;">Noites Infinitas</p>
+        <p style="color:rgba(255,255,255,0.4);font-size:10px;">⭐ 8.2</p>
+       </div>
+       <div class="card-hover" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=300&amp;q=80" alt="Código Sombra" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';">
+        <p style="color:white;font-size:11px;font-weight:500;margin-top:6px;">Código Sombra</p>
+        <p style="color:rgba(255,255,255,0.4);font-size:10px;">⭐ 7.9</p>
+       </div>
+       <div class="card-hover" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=300&amp;q=80" alt="Ecos do Mar" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';">
+        <p style="color:white;font-size:11px;font-weight:500;margin-top:6px;">Ecos do Mar</p>
+        <p style="color:rgba(255,255,255,0.4);font-size:10px;">⭐ 8.5</p>
+       </div>
+       <div class="card-hover" onclick="showScreen('screenDetail')"><img src="https://images.unsplash.com/photo-1518676590747-1e3dcf5a7563?w=300&amp;q=80" alt="Rebeldes" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';">
+        <p style="color:white;font-size:11px;font-weight:500;margin-top:6px;">Rebeldes</p>
+        <p style="color:rgba(255,255,255,0.4);font-size:10px;">⭐ 8.4</p>
+       </div>
+      </div>
+     </div>
+    </div><!-- ========== SCREEN 3: DETAIL ========== -->
+    <div id="screenDetail" class="screen gradient-bg hidden-right" style="padding-bottom:80px;">
+     <div><!-- Hero Image -->
+      <div style="position:relative;height:280px;"><img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=800&amp;q=80" alt="Horizonte Perdido banner" style="width:100%;height:100%;object-fit:cover;" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#1a0a3e,#0d1b4a)';">
+       <div class="gradient-card" style="position:absolute;inset:0;"></div><button onclick="showScreen('screenHome')" style="position:absolute;top:50px;left:16px;width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,0.4);backdrop-filter:blur(8px);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;"> <i data-lucide="arrow-left" style="width:18px;height:18px;color:white;"></i> </button>
+       <div style="position:absolute;top:50px;right:16px;display:flex;gap:8px;"><button id="favBtn" onclick="toggleFav()" style="width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,0.4);backdrop-filter:blur(8px);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;"> <i data-lucide="heart" style="width:18px;height:18px;color:white;" id="favIcon"></i> </button> <button onclick="shareToast()" style="width:36px;height:36px;border-radius:50%;background:rgba(0,0,0,0.4);backdrop-filter:blur(8px);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;"> <i data-lucide="share-2" style="width:18px;height:18px;color:white;"></i> </button>
+       </div>
+      </div>
+      <div style="padding:0 20px 20px;margin-top:-40px;position:relative;">
+       <h1 style="color:white;font-size:26px;font-weight:800;">Horizonte Perdido</h1>
+       <div style="display:flex;align-items:center;gap:12px;margin-top:8px;flex-wrap:wrap;"><span class="rating-badge tag" style="font-size:12px;">⭐ 8.7</span> <span style="color:rgba(255,255,255,0.5);font-size:12px;">2024</span> <span style="color:rgba(255,255,255,0.5);font-size:12px;">•</span> <span style="color:rgba(255,255,255,0.5);font-size:12px;">2h 15min</span> <span style="color:rgba(255,255,255,0.5);font-size:12px;">•</span> <span style="color:rgba(255,255,255,0.5);font-size:12px;">16+</span>
+       </div>
+       <div style="display:flex;gap:8px;margin-top:12px;"><span class="tag">Ação</span> <span class="tag">Ficção Científica</span> <span class="tag">Aventura</span>
+       </div><!-- Action Buttons -->
+       <div style="display:flex;gap:10px;margin-top:20px;"><button class="gradient-accent btn-glow" onclick="showScreen('screenPlayer')" style="flex:1;padding:14px;border:none;border-radius:14px;color:white;font-weight:600;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;"> <i data-lucide="play" style="width:18px;height:18px;fill:white;"></i> Assistir </button> <button onclick="startDownload()" id="downloadBtn" style="padding:14px 20px;border-radius:14px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.1);color:white;font-weight:500;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:8px;"> <i data-lucide="download" style="width:18px;height:18px;"></i> Baixar </button>
+       </div><!-- Download Progress (hidden by default) -->
+       <div id="downloadProgress" style="display:none;margin-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;"><span style="color:rgba(255,255,255,0.6);font-size:12px;">Baixando...</span> <span id="downloadPct" style="color:#8b5cf6;font-size:12px;font-weight:600;">0%</span>
+        </div>
+        <div class="progress-bar" style="height:6px;border-radius:3px;">
+         <div id="downloadFill" class="progress-fill download-progress" style="width:0%;height:100%;border-radius:3px;"></div>
+        </div>
+       </div><!-- Synopsis -->
+       <div style="margin-top:24px;">
+        <h3 style="color:white;font-size:15px;font-weight:600;margin-bottom:8px;">Sinopse</h3>
+        <p style="color:rgba(255,255,255,0.6);font-size:13px;line-height:1.6;">Em um futuro distante, uma equipe de exploradores viaja além dos limites conhecidos do universo em busca de um novo lar para a humanidade. Enfrentando fenômenos cósmicos inexplicáveis e dilemas morais, eles descobrem que o maior perigo pode estar dentro de sua própria nave.</p>
+       </div><!-- Cast -->
+       <div style="margin-top:24px;">
+        <h3 style="color:white;font-size:15px;font-weight:600;margin-bottom:12px;">Elenco</h3>
+        <div style="display:flex;gap:16px;overflow-x:auto;padding-bottom:8px;">
+         <div style="text-align:center;min-width:60px;"><img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&amp;q=80" alt="Ator 1" class="cast-img" loading="lazy" onerror="this.style.background='#2d1b69';">
+          <p style="color:rgba(255,255,255,0.7);font-size:10px;margin-top:6px;">Lucas M.</p>
+         </div>
+         <div style="text-align:center;min-width:60px;"><img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&amp;q=80" alt="Atriz 1" class="cast-img" loading="lazy" onerror="this.style.background='#2d1b69';">
+          <p style="color:rgba(255,255,255,0.7);font-size:10px;margin-top:6px;">Ana R.</p>
+         </div>
+         <div style="text-align:center;min-width:60px;"><img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&amp;q=80" alt="Ator 2" class="cast-img" loading="lazy" onerror="this.style.background='#2d1b69';">
+          <p style="color:rgba(255,255,255,0.7);font-size:10px;margin-top:6px;">Pedro S.</p>
+         </div>
+         <div style="text-align:center;min-width:60px;"><img src="https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&amp;q=80" alt="Atriz 2" class="cast-img" loading="lazy" onerror="this.style.background='#2d1b69';">
+          <p style="color:rgba(255,255,255,0.7);font-size:10px;margin-top:6px;">Julia C.</p>
+         </div>
+        </div>
+       </div><!-- Similar -->
+       <div style="margin-top:24px;">
+        <h3 style="color:white;font-size:15px;font-weight:600;margin-bottom:12px;">Similares</h3>
+        <div style="display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;">
+         <div class="card-hover" style="min-width:100px;"><img src="https://images.unsplash.com/photo-1594909122845-11baa439b7bf?w=300&amp;q=80" alt="Similar 1" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';">
+          <p style="color:white;font-size:10px;font-weight:500;margin-top:4px;">Além da Lua</p>
+         </div>
+         <div class="card-hover" style="min-width:100px;"><img src="https://images.unsplash.com/photo-1616530940355-351fabd9524b?w=300&amp;q=80" alt="Similar 2" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';">
+          <p style="color:white;font-size:10px;font-weight:500;margin-top:4px;">Aurora</p>
+         </div>
+         <div class="card-hover" style="min-width:100px;"><img src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=300&amp;q=80" alt="Similar 3" class="poster-img" loading="lazy" onerror="this.style.background='linear-gradient(135deg,#2d1b69,#1e3a5f)';">
+          <p style="color:white;font-size:10px;font-weight:500;margin-top:4px;">Ecos do Mar</p>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- ========== SCREEN 4: PLAYER ========== -->
+    <div id="screenPlayer" class="screen hidden-right" style="background:#000;">
+     <div style="position:relative;width:100%;height:100%;"><img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=800&amp;q=80" alt="Player" style="width:100%;height:100%;object-fit:cover;filter:brightness(0.4);" loading="lazy" onerror="this.style.background='#111';">
+      <div class="player-overlay" style="position:absolute;inset:0;display:flex;flex-direction:column;"><!-- Top Controls -->
+       <div style="padding:50px 20px 0;display:flex;justify-content:space-between;align-items:center;"><button onclick="showScreen('screenDetail')" style="background:none;border:none;cursor:pointer;"> <i data-lucide="arrow-left" style="width:22px;height:22px;color:white;"></i> </button>
+        <div>
+         <p style="color:white;font-size:14px;font-weight:600;text-align:center;">Horizonte Perdido</p>
+         <p style="color:rgba(255,255,255,0.5);font-size:11px;text-align:center;">Temporada 1 • Episódio 1</p>
+        </div><button style="background:none;border:none;cursor:pointer;"> <i data-lucide="settings" style="width:20px;height:20px;color:white;"></i> </button>
+       </div><!-- Center Play Controls -->
+       <div style="flex:1;display:flex;align-items:center;justify-content:center;gap:40px;"><button onclick="seekBack()" style="background:none;border:none;cursor:pointer;opacity:0.7;"> <i data-lucide="rotate-ccw" style="width:28px;height:28px;color:white;"></i> <p style="color:white;font-size:10px;margin-top:2px;">10s</p></button> <button id="playPauseBtn" onclick="togglePlay()" style="width:70px;height:70px;border-radius:50%;background:rgba(255,255,255,0.15);backdrop-filter:blur(12px);border:2px solid rgba(255,255,255,0.3);cursor:pointer;display:flex;align-items:center;justify-content:center;transition:transform 0.2s;"> <i data-lucide="play" style="width:32px;height:32px;color:white;fill:white;margin-left:3px;" id="playIcon"></i> </button> <button onclick="seekForward()" style="background:none;border:none;cursor:pointer;opacity:0.7;"> <i data-lucide="rotate-cw" style="width:28px;height:28px;color:white;"></i> <p style="color:white;font-size:10px;margin-top:2px;">10s</p></button>
+       </div><!-- Bottom Controls -->
+       <div style="padding:0 20px 50px;">
+        <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;"><span style="color:rgba(255,255,255,0.6);font-size:11px;min-width:36px;" id="currentTime">00:00</span> <input type="range" id="seekBar" min="0" max="100" value="0" style="flex:1;" oninput="updateSeek(this.value)"> <span style="color:rgba(255,255,255,0.6);font-size:11px;min-width:36px;">2:15:00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+         <div style="display:flex;gap:20px;"><button onclick="toggleMute()" style="background:none;border:none;cursor:pointer;"> <i data-lucide="volume-2" style="width:20px;height:20px;color:white;" id="volumeIcon"></i> </button> <button style="background:none;border:none;cursor:pointer;"> <i data-lucide="subtitles" style="width:20px;height:20px;color:white;"></i> </button>
+         </div>
+         <div style="display:flex;gap:20px;align-items:center;"><button onclick="changeSpeed()" style="background:rgba(255,255,255,0.1);border:none;border-radius:6px;padding:4px 10px;cursor:pointer;"> <span style="color:white;font-size:12px;font-weight:600;" id="speedLabel">1x</span> </button> <button style="background:none;border:none;cursor:pointer;"> <i data-lucide="maximize" style="width:20px;height:20px;color:white;"></i> </button>
+         </div>
+        </div><!-- Episodes -->
+        <div style="margin-top:20px;">
+         <h4 style="color:white;font-size:13px;font-weight:600;margin-bottom:10px;">Próximos Episódios</h4>
+         <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="display:flex;gap:12px;align-items:center;padding:10px;background:rgba(99,66,255,0.1);border:1px solid rgba(99,66,255,0.2);border-radius:10px;">
+           <div style="width:80px;height:50px;border-radius:8px;overflow:hidden;flex-shrink:0;position:relative;"><img src="https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=200&amp;q=80" alt="Ep 2" style="width:100%;height:100%;object-fit:cover;" loading="lazy" onerror="this.style.background='#2d1b69';">
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+             <i data-lucide="play" style="width:16px;height:16px;color:white;fill:white;"></i>
+            </div>
+           </div>
+           <div style="flex:1;min-width:0;">
+            <p style="color:white;font-size:12px;font-weight:500;">E2 - A Descoberta</p>
+            <p style="color:rgba(255,255,255,0.4);font-size:10px;">48min</p>
+           </div>
+          </div>
+          <div style="display:flex;gap:12px;align-items:center;padding:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.06);border-radius:10px;">
+           <div style="width:80px;height:50px;border-radius:8px;overflow:hidden;flex-shrink:0;position:relative;"><img src="https://images.unsplash.com/photo-1440404653325-ab127d49abc1?w=200&amp;q=80" alt="Ep 3" style="width:100%;height:100%;object-fit:cover;" loading="lazy" onerror="this.style.background='#2d1b69';">
+            <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;">
+             <i data-lucide="play" style="width:16px;height:16px;color:white;fill:white;"></i>
+            </div>
+           </div>
+           <div style="flex:1;min-width:0;">
+            <p style="color:white;font-size:12px;font-weight:500;">E3 - O Abismo</p>
+            <p style="color:rgba(255,255,255,0.4);font-size:10px;">52min</p>
+           </div>
+          </div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div><!-- ========== SCREEN 5: PROFILE ========== -->
+    <div id="screenProfile" class="screen gradient-bg hidden-right" style="padding-bottom:80px;">
+     <div style="padding:50px 20px 16px;">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:28px;"><button onclick="showScreen('screenHome')" style="background:none;border:none;cursor:pointer;"><i data-lucide="arrow-left" style="width:22px;height:22px;color:white;"></i></button>
+       <h2 style="color:white;font-size:20px;font-weight:700;">Meu Perfil</h2>
+      </div><!-- Profile Card -->
+      <div style="text-align:center;padding:24px;background:linear-gradient(135deg,rgba(99,66,255,0.12),rgba(59,130,246,0.08));border:1px solid rgba(99,66,255,0.15);border-radius:20px;margin-bottom:24px;">
+       <div style="width:80px;height:80px;border-radius:50%;background:linear-gradient(135deg,#6342ff,#3b82f6);margin:0 auto 12px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 20px rgba(99,66,255,0.4);"><i data-lucide="user" style="width:36px;height:36px;color:white;"></i>
+       </div>
+       <h3 style="color:white;font-size:18px;font-weight:700;">Usuário FilmeFlix</h3>
+       <p style="color:rgba(255,255,255,0.5);font-size:13px;">Plano Premium • Desde 2024</p>
+       <div style="display:flex;justify-content:center;gap:32px;margin-top:16px;">
+        <div>
+         <p style="color:white;font-size:20px;font-weight:700;">47</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">Assistidos</p>
+        </div>
+        <div style="width:1px;background:rgba(255,255,255,0.1);"></div>
+        <div>
+         <p style="color:white;font-size:20px;font-weight:700;">12</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">Favoritos</p>
+        </div>
+        <div style="width:1px;background:rgba(255,255,255,0.1);"></div>
+        <div>
+         <p style="color:white;font-size:20px;font-weight:700;">3</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">Listas</p>
+        </div>
+       </div>
+      </div><!-- Menu Items -->
+      <div style="display:flex;flex-direction:column;gap:2px;"><button style="display:flex;align-items:center;gap:14px;padding:16px;background:rgba(255,255,255,0.03);border:none;border-radius:12px;cursor:pointer;width:100%;text-align:left;transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.06)'" onmouseout="this.style.background='rgba(255,255,255,0.03)'">
+        <div style="width:40px;height:40px;border-radius:10px;background:rgba(139,92,246,0.15);display:flex;align-items:center;justify-content:center;">
+         <i data-lucide="download" style="width:18px;height:18px;color:#a78bfa;"></i>
+        </div>
+        <div style="flex:1;">
+         <p style="color:white;font-size:14px;font-weight:500;">Downloads</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">3 itens baixados</p>
+        </div><i data-lucide="chevron-right" style="width:16px;height:16px;color:rgba(255,255,255,0.3);"></i> </button> <button style="display:flex;align-items:center;gap:14px;padding:16px;background:rgba(255,255,255,0.03);border:none;border-radius:12px;cursor:pointer;width:100%;text-align:left;transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.06)'" onmouseout="this.style.background='rgba(255,255,255,0.03)'">
+        <div style="width:40px;height:40px;border-radius:10px;background:rgba(59,130,246,0.15);display:flex;align-items:center;justify-content:center;">
+         <i data-lucide="bell" style="width:18px;height:18px;color:#60a5fa;"></i>
+        </div>
+        <div style="flex:1;">
+         <p style="color:white;font-size:14px;font-weight:500;">Notificações</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">2 novas</p>
+        </div><i data-lucide="chevron-right" style="width:16px;height:16px;color:rgba(255,255,255,0.3);"></i> </button> <button style="display:flex;align-items:center;gap:14px;padding:16px;background:rgba(255,255,255,0.03);border:none;border-radius:12px;cursor:pointer;width:100%;text-align:left;transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.06)'" onmouseout="this.style.background='rgba(255,255,255,0.03)'">
+        <div style="width:40px;height:40px;border-radius:10px;background:rgba(236,72,153,0.15);display:flex;align-items:center;justify-content:center;">
+         <i data-lucide="heart" style="width:18px;height:18px;color:#f472b6;"></i>
+        </div>
+        <div style="flex:1;">
+         <p style="color:white;font-size:14px;font-weight:500;">Meus Favoritos</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">12 títulos</p>
+        </div><i data-lucide="chevron-right" style="width:16px;height:16px;color:rgba(255,255,255,0.3);"></i> </button> <button style="display:flex;align-items:center;gap:14px;padding:16px;background:rgba(255,255,255,0.03);border:none;border-radius:12px;cursor:pointer;width:100%;text-align:left;transition:background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.06)'" onmouseout="this.style.background='rgba(255,255,255,0.03)'">
+        <div style="width:40px;height:40px;border-radius:10px;background:rgba(34,197,94,0.15);display:flex;align-items:center;justify-content:center;">
+         <i data-lucide="settings" style="width:18px;height:18px;color:#4ade80;"></i>
+        </div>
+        <div style="flex:1;">
+         <p style="color:white;font-size:14px;font-weight:500;">Configurações</p>
+         <p style="color:rgba(255,255,255,0.4);font-size:11px;">Conta, idioma, qualidade</p>
+        </div><i data-lucide="chevron-right" style="width:16px;height:16px;color:rgba(255,255,255,0.3);"></i> </button>
+      </div>
+     </div>
+    </div><!-- ========== BOTTOM NAV ========== -->
+    <nav id="bottomNav" style="position:absolute;bottom:0;left:0;right:0;z-index:40;background:rgba(13,13,43,0.95);backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,0.06);padding:8px 0 20px;display:flex;justify-content:space-around;"><button class="nav-item active-nav" data-screen="screenHome" onclick="showScreen('screenHome')" style="background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;"> <i data-lucide="home" style="width:22px;height:22px;color:rgba(255,255,255,0.4);"></i> <span style="font-size:10px;font-weight:500;color:rgba(255,255,255,0.4);">Início</span> </button> <button class="nav-item" data-screen="screenSearch" onclick="showScreen('screenSearch')" style="background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;"> <i data-lucide="search" style="width:22px;height:22px;color:rgba(255,255,255,0.4);"></i> <span style="font-size:10px;font-weight:500;color:rgba(255,255,255,0.4);">Buscar</span> </button> <button class="nav-item" data-screen="screenDetail" onclick="showScreen('screenDetail')" style="background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;"> <i data-lucide="film" style="width:22px;height:22px;color:rgba(255,255,255,0.4);"></i> <span style="font-size:10px;font-weight:500;color:rgba(255,255,255,0.4);">Detalhes</span> </button> <button class="nav-item" data-screen="screenProfile" onclick="showScreen('screenProfile')" style="background:none;border:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;"> <i data-lucide="user" style="width:22px;height:22px;color:rgba(255,255,255,0.4);"></i> <span style="font-size:10px;font-weight:500;color:rgba(255,255,255,0.4);">Perfil</span> </button>
+    </nav><!-- Toast -->
+    <div id="toast" style="position:absolute;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:linear-gradient(135deg,#6342ff,#3b82f6);color:white;padding:12px 24px;border-radius:12px;font-size:13px;font-weight:500;opacity:0;transition:all 0.3s ease;pointer-events:none;white-space:nowrap;z-index:60;"></div>
+   </div>
+  </div>
+  <script>
+  // Screen navigation
+  let currentScreen = 'screenHome';
+  const screenOrder = ['screenHome','screenSearch','screenDetail','screenPlayer','screenProfile'];
+
+  function showScreen(id) {
+    const nav = document.getElementById('bottomNav');
+    nav.style.display = (id === 'screenPlayer') ? 'none' : 'flex';
+
+    const curIdx = screenOrder.indexOf(currentScreen);
+    const newIdx = screenOrder.indexOf(id);
+    const goingRight = newIdx >= curIdx;
+
+    document.querySelectorAll('.screen').forEach(s => {
+      if (s.id === id) {
+        s.className = 'screen active';
+      } else if (s.id === currentScreen) {
+        s.className = goingRight ? 'screen hidden-left' : 'screen hidden-right';
+      } else {
+        s.className = 'screen hidden-right';
+      }
+    });
+
+    // Update nav
+    document.querySelectorAll('.nav-item').forEach(n => {
+      const isActive = n.dataset.screen === id;
+      n.classList.toggle('active-nav', isActive);
+      const icon = n.querySelector('i');
+      const span = n.querySelector('span');
+      if (icon) icon.style.color = isActive ? '#8b5cf6' : 'rgba(255,255,255,0.4)';
+      if (span) span.style.color = isActive ? '#8b5cf6' : 'rgba(255,255,255,0.4)';
+    });
+
+    currentScreen = id;
+  }
+
+  // Favorite toggle
+  let isFav = false;
+  function toggleFav() {
+    isFav = !isFav;
+    const icon = document.getElementById('favIcon');
+    icon.style.fill = isFav ? '#ef4444' : 'none';
+    icon.style.color = isFav ? '#ef4444' : 'white';
+    showToast(isFav ? ' Adicionado aos favoritos' : 'Removido dos favoritos');
+  }
+
+  // Toast
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    t.style.transform = 'translateX(-50%) translateY(0)';
+    setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(20px)'; }, 2000);
+  }
+
+  function shareToast() { showToast('🔗 Link copiado!'); }
+
+  // Download simulation (functional flow: 3 screens)
+  function startDownload() {
+    const btn = document.getElementById('downloadBtn');
+    const prog = document.getElementById('downloadProgress');
+    const fill = document.getElementById('downloadFill');
+    const pct = document.getElementById('downloadPct');
+
+    btn.style.opacity = '0.5';
+    btn.style.pointerEvents = 'none';
+    prog.style.display = 'block';
+
+    let progress = 0;
+    const interval = setInterval(() => {
+      progress += Math.random() * 15 + 5;
+      if (progress >= 100) {
+        progress = 100;
+        clearInterval(interval);
+        pct.textContent = '100%';
+        fill.style.width = '100%';
+        setTimeout(() => {
+          prog.style.display = 'none';
+          btn.innerHTML = '<i data-lucide="check" style="width:18px;height:18px;"></i> Baixado';
+          btn.style.opacity = '1';
+          btn.style.background = 'rgba(34,197,94,0.15)';
+          btn.style.borderColor = 'rgba(34,197,94,0.3)';
+          btn.style.color = '#4ade80';
+          lucide.createIcons();
+          showToast(' Download concluído!');
+        }, 500);
+      } else {
+        pct.textContent = Math.round(progress) + '%';
+        fill.style.width = progress + '%';
+      }
+    }, 300);
+  }
+
+  // Player controls
+  let isPlaying = false;
+  let playTimer = null;
+  let currentSec = 0;
+
+  function togglePlay() {
+    isPlaying = !isPlaying;
+    const icon = document.getElementById('playIcon');
+    icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+    icon.style.marginLeft = isPlaying ? '0' : '3px';
+    icon.style.fill = isPlaying ? 'white' : 'white';
+    lucide.createIcons();
+
+    if (isPlaying) {
+      playTimer = setInterval(() => {
+        currentSec++;
+        document.getElementById('seekBar').value = (currentSec / 8100) * 100;
+        const m = Math.floor(currentSec / 60);
+        const s = currentSec % 60;
+        document.getElementById('currentTime').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+      }, 1000);
+    } else {
+      clearInterval(playTimer);
+    }
+  }
+
+  function updateSeek(val) {
+    currentSec = Math.round((val / 100) * 8100);
+    const m = Math.floor(currentSec / 60);
+    const s = currentSec % 60;
+    document.getElementById('currentTime').textContent = String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0');
+  }
+
+  function seekBack() { updateSeek(Math.max(0, parseFloat(document.getElementById('seekBar').value) - 1.23)); document.getElementById('seekBar').value = Math.max(0, parseFloat(document.getElementById('seekBar').value) - 1.23); }
+  function seekForward() { updateSeek(Math.min(100, parseFloat(document.getElementById('seekBar').value) + 1.23)); document.getElementById('seekBar').value = Math.min(100, parseFloat(document.getElementById('seekBar').value) + 1.23); }
+
+  let isMuted = false;
+  function toggleMute() {
+    isMuted = !isMuted;
+    const icon = document.getElementById('volumeIcon');
+    icon.setAttribute('data-lucide', isMuted ? 'volume-x' : 'volume-2');
+    lucide.createIcons();
+  }
+
+  const speeds = [1, 1.25, 1.5, 2, 0.5, 0.75];
+  let speedIdx = 0;
+  function changeSpeed() {
+    speedIdx = (speedIdx + 1) % speeds.length;
+    document.getElementById('speedLabel').textContent = speeds[speedIdx] + 'x';
+  }
+
+  // Search filter
+  function setFilter(btn) {
+    document.querySelectorAll('#filterTags button').forEach(b => {
+      b.style.background = 'rgba(255,255,255,0.05)';
+      b.style.color = 'rgba(255,255,255,0.7)';
+      b.style.border = '1px solid rgba(255,255,255,0.1)';
+    });
+    btn.style.background = 'linear-gradient(135deg,#6342ff,#3b82f6)';
+    btn.style.color = 'white';
+    btn.style.border = 'none';
+  }
+
+  function filterSearch(val) {
+    const cards = document.querySelectorAll('#searchResults > div');
+    const query = val.toLowerCase();
+    cards.forEach(card => {
+      const title = card.querySelector('p').textContent.toLowerCase();
+      card.style.display = title.includes(query) || !query ? 'block' : 'none';
+    });
+  }
+
+  // Element SDK
+  const defaultConfig = {
+    app_title: 'FilmeFlix',
+    welcome_text: 'Olá, Usuário!',
+    search_placeholder: 'Buscar filmes, séries...',
+    background_color: '#0d0d2b',
+    surface_color: '#1a0a3e',
+    text_color: '#ffffff',
+    primary_action_color: '#6342ff',
+    secondary_action_color: '#3b82f6',
+    font_family: 'Outfit',
+    font_size: 14
+  };
+
+  function applyConfig(config) {
+    const t = document.getElementById('appTitle');
+    if (t) t.textContent = config.app_title || defaultConfig.app_title;
+    const w = document.getElementById('welcomeText');
+    if (w) w.textContent = config.welcome_text || defaultConfig.welcome_text;
+    const si = document.getElementById('searchInput');
+    if (si) si.placeholder = config.search_placeholder || defaultConfig.search_placeholder;
+
+    const font = config.font_family || defaultConfig.font_family;
+    document.body.style.fontFamily = `${font}, Outfit, sans-serif`;
+
+    const bg = config.background_color || defaultConfig.background_color;
+    const surface = config.surface_color || defaultConfig.surface_color;
+    const textC = config.text_color || defaultConfig.text_color;
+    const primary = config.primary_action_color || defaultConfig.primary_action_color;
+    const secondary = config.secondary_action_color || defaultConfig.secondary_action_color;
+
+    document.getElementById('phoneFrame').style.background = bg;
+    document.querySelectorAll('.gradient-bg').forEach(el => {
+      el.style.background = `linear-gradient(135deg, ${bg} 0%, ${surface} 40%, ${bg} 100%)`;
+    });
+    document.querySelectorAll('.gradient-accent').forEach(el => {
+      el.style.background = `linear-gradient(135deg, ${primary} 0%, ${secondary} 100%)`;
+    });
+
+    const baseSize = config.font_size || defaultConfig.font_size;
+    document.querySelectorAll('h1').forEach(el => el.style.fontSize = `${baseSize * 1.7}px`);
+    document.querySelectorAll('h2').forEach(el => el.style.fontSize = `${baseSize * 1.4}px`);
+    document.querySelectorAll('h3').forEach(el => el.style.fontSize = `${baseSize * 1.1}px`);
+    document.querySelectorAll('p, span, button').forEach(el => {
+      if (!el.closest('nav') && !el.id) el.style.color = el.style.color || textC;
+    });
+  }
+
+  if (window.elementSdk) {
+    window.elementSdk.init({
+      defaultConfig,
+      onConfigChange: async (config) => { applyConfig(config); },
+      mapToCapabilities: (config) => ({
+        recolorables: [
+          { get: () => config.background_color || defaultConfig.background_color, set: (v) => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); }},
+          { get: () => config.surface_color || defaultConfig.surface_color, set: (v) => { config.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); }},
+          { get: () => config.text_color || defaultConfig.text_color, set: (v) => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); }},
+          { get: () => config.primary_action_color || defaultConfig.primary_action_color, set: (v) => { config.primary_action_color = v; window.elementSdk.setConfig({ primary_action_color: v }); }},
+          { get: () => config.secondary_action_color || defaultConfig.secondary_action_color, set: (v) => { config.secondary_action_color = v; window.elementSdk.setConfig({ secondary_action_color: v }); }}
+        ],
+        borderables: [],
+        fontEditable: {
+          get: () => config.font_family || defaultConfig.font_family,
+          set: (v) => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+        },
+        fontSizeable: {
+          get: () => config.font_size || defaultConfig.font_size,
+          set: (v) => { config.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+        }
+      }),
+      mapToEditPanelValues: (config) => new Map([
+        ['app_title', config.app_title || defaultConfig.app_title],
+        ['welcome_text', config.welcome_text || defaultConfig.welcome_text],
+        ['search_placeholder', config.search_placeholder || defaultConfig.search_placeholder]
+      ])
+    });
+  }
+
+  lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ea2ce4541d2b816',t:'MTc3NTgzNTE2Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>/
